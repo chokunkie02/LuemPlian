@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component>
+  <name>org.freedesktop.IBus.LuemPlian</name>
+  <description>ลืมเปลี่ยน: Thai/English, fixes words typed in the wrong language</description>
+  <exec>/usr/bin/python3 /usr/local/share/luemplian/luemplian/ibus_engine.py --ibus</exec>
+  <version>1.0</version>
+  <license>MIT</license>
+  <author>LuemPlian</author>
+  <homepage></homepage>
+  <textdomain></textdomain>
+  <engines>
+    <engine>
+      <name>luemplian</name>
+      <longname>ลืมเปลี่ยน</longname>
+      <description>ไทย/English ที่สลับคำที่ลืมเปลี่ยนภาษาให้เอง</description>
+      <language>th</language>
+      <license>MIT</license>
+      <author>LuemPlian</author>
+      <icon>/usr/local/share/luemplian/data/luemplian.png</icon>
+      <layout>us</layout>
+      <symbol>ก</symbol>
+      <rank>0</rank>
+    </engine>
+  </engines>
+</component>

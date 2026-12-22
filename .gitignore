@@ -1,0 +1,14 @@
+# สร้างใหม่ด้วย build.bat
+LuemPlian.exe
+*.tar.gz
+__pycache__/
+linux/tests/_user/
+
+# ข้อมูลส่วนตัว: คำที่จำไว้ และรายชื่อแอปที่ปิดไว้
+data/my-*.txt
+data/off-apps.txt
+
+# ของสำรองและโน้ตในเครื่อง
+icons-old/
+icons-prev-*/
+prompt-*.md
