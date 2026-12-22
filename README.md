@@ -70,3 +70,7 @@
 - `data/thai.txt`: `words_th` จาก [PyThaiNLP](https://github.com/PyThaiNLP/pythainlp) (CC0)
 - `data/english.txt`: ขยายจากพจนานุกรม en_US ของ LibreOffice / SCOWL ดูเงื่อนไขใน [data/english-LICENSE.txt](data/english-LICENSE.txt)
 - ไอคอนในเมนู: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0)
+
+## License
+
+โค้ดเป็น [MIT](LICENSE) เอาไปใช้ แก้ และแจกต่อได้ แค่คงข้อความลิขสิทธิ์ไว้ ส่วนคลังคำและไอคอนเป็นไปตาม license ของเจ้าของเดิมตามหัวข้อด้านบน
