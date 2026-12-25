@@ -127,6 +127,7 @@ class LuemPlianEngine(IBus.Engine):
         ch = chr(IBus.keyval_to_unicode(keyval) or 0)
         if keyval >= IBus.KEY_KP_Space and keyval <= IBus.KEY_KP_9 or ch == "\0" or ord(ch) < 32 or ord(ch) == 127:
             self.t.clear()                       # Enter, Tab, arrows, Esc, keypad ...
+            self.t.mid = keyval in (IBus.KEY_Left, IBus.KEY_Right, IBus.KEY_Delete)   # may leave the caret inside a word
             return False
         if not self._fixing():
             from luemplian.core import convert

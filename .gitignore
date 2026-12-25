@@ -1,5 +1,6 @@
 # สร้างใหม่ด้วย build.bat
 LuemPlian.exe
+Test.exe
 *.tar.gz
 __pycache__/
 linux/tests/_user/

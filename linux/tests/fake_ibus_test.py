@@ -38,6 +38,8 @@ b=Box(); b.e.do_set_content_type(IBus.InputPurpose.PASSWORD,0); b.keys("l;ylfu")
 b.press(IBus.KEY_BackSpace, M.SHIFT_MASK); check("password: Shift+Backspace is a normal backspace", b.text, "l;ylf")
 ie.LuemPlianEngine.thai=False
 b=Box(); b.keys("l;y"); b.press(IBus.KEY_Left); b.keys("lfu"); check("after an arrow key, only the new run is looked at", b.text, "l;yสดี")
+ie.LuemPlianEngine.thai=True
+b=Box(); b.keys("di"); b.press(IBus.KEY_Left); b.keys("'spb["); check("typing on inside a Thai word after an arrow key", b.text, "กรงหยิบ")
 ie.LuemPlianEngine.thai=False
 b=Box(); check("Ctrl+C goes to the app", b.press(ord("c"), M.CONTROL_MASK), False)
 ie.LuemPlianEngine.thai=False

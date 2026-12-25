@@ -23,7 +23,7 @@ class PropType: NORMAL=0; TOGGLE=1
 class PropState: UNCHECKED=0; CHECKED=1
 IBus=types.SimpleNamespace(ModifierType=ModifierType, Text=Text, Engine=Engine, PropList=PropList, Property=Property,
   Capabilite=Capabilite, InputPurpose=InputPurpose, PropType=PropType, PropState=PropState,
-  KEY_BackSpace=0xff08, KEY_space=0x20, KEY_Return=0xff0d, KEY_Left=0xff51, KEY_KP_Space=0xff80, KEY_KP_9=0xffb9,
+  KEY_BackSpace=0xff08, KEY_space=0x20, KEY_Return=0xff0d, KEY_Left=0xff51, KEY_Right=0xff53, KEY_Delete=0xffff, KEY_KP_Space=0xff80, KEY_KP_9=0xffb9,
   KEY_Shift_L=0xffe1, KEY_Shift_R=0xffe2, KEY_Control_L=0xffe3, KEY_Control_R=0xffe4, KEY_Caps_Lock=0xffe5,
   KEY_Meta_L=0xffe7, KEY_Meta_R=0xffe8, KEY_Alt_L=0xffe9, KEY_Alt_R=0xffea, KEY_Super_L=0xffeb, KEY_Super_R=0xffec,
   KEY_ISO_Level3_Shift=0xfe03, KEY_Num_Lock=0xff7f,

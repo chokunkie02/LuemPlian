@@ -120,8 +120,9 @@ class Engine:
         if (self.uth if thai_now else self.uen).has(cur):
             return False                                   # you said this one is right
         now = self.fit_th(typed) if thai_now else self.fit_en(typed)
-        if (self.uen if thai_now else self.uth).has(key) and now < 2:
-            return True                                    # you taught it this one
+        if (self.uen if thai_now else self.uth).has(key) and (now < 2 if ended else now == 0):
+            return True                                    # you taught it this one; while typing, not if it may still
+                                                           # become a word here ("ทำไ" is mew, but also ทำไม)
         if now > 0 and not (ended and now == 1):
             return False
         alt = self.fit_en(other) if thai_now else self.fit_th(other)
@@ -149,15 +150,16 @@ class Engine:
         return at
 
     # a right beginning with a wrong end ("สวัสดีนาย" + "กพฟเ" = drag): where the wrong part starts, or -1.
-    def wrong_tail(self, s, thai_now, start):
+    # Only used for a swap by hand: the app never changes the middle of a run by itself.
+    def wrong_tail(self, s, thai_now):
         if (self.fit_th(s) if thai_now else self.fit_en(s)) > 0:
             return -1
         cuts = self.thai_cuts(s) if thai_now else None
-        for i in range(max(2, start), len(s) - 1):
+        for i in range(2, len(s) - 1):
             if thai_now:
                 if not cuts[i]:
                     continue
-            elif not (self.en.has(s[:i].lower()) or self.uen.has(s[:i].lower()) or i == start):
+            elif not (self.en.has(s[:i].lower()) or self.uen.has(s[:i].lower())):
                 continue
             tail = s[i:]; o = convert(tail, not thai_now)
             if len(tail) < 4 or tail.isdigit():
@@ -174,7 +176,7 @@ class Engine:
         whole = convert(s, not thai_now)
         if (self.fit_en(whole) if thai_now else self.fit_th(whole)) > 0:
             return 0
-        at = self.wrong_tail(s, thai_now, 0)
+        at = self.wrong_tail(s, thai_now)
         if at >= 4:
             return at
         if not thai_now:
@@ -200,7 +202,8 @@ class Typist:
         self.clear()
 
     def clear(self):
-        self.run = ""; self.run_thai = self.thai; self.decided = self.editing = False; self.settled = 0
+        self.run = ""; self.run_thai = self.thai; self.decided = self.editing = False
+        self.mid = False           # typing goes on inside a Thai word, so there is no word start to judge by
         self.last_from = self.last_to = ""; self.last_swap_manual = False
 
     def toggle(self):
@@ -212,7 +215,7 @@ class Typist:
         if ch == " ":
             if not self.run or self.run.endswith(" "):
                 self.clear(); return [("type", " ")]
-            if self.auto and not self.decided and not self.editing and self.e.wrong(self.run, self.run_thai, True):
+            if self._guessing() and self.e.wrong(self.run, self.run_thai, True):
                 return [self._swap(0, " ", False)]
             self.run += " "
             return [("type", " ")]
@@ -223,20 +226,21 @@ class Typist:
         self.run += ch
         acts = [("type", ch)]
         if len(self.run) > 200:
-            self.clear(); return acts
-        if self.auto and not self.decided and not self.editing and len(self.run) <= MAX and self.e.wrong(self.run, self.run_thai, False):
+            self.clear(); self.mid = True; return acts
+        if self._guessing() and len(self.run) <= MAX and self.e.wrong(self.run, self.run_thai, False):
             acts.append(self._swap(0, "", False))
-        elif self.auto and not self.editing and 6 <= len(self.run) <= 60:
-            at = self.e.wrong_tail(self.run, self.run_thai, self.settled)   # only the end is wrong: swap just that
-            if at > 0:
-                acts.append(self._swap(at, "", False))
         return acts
 
+    def _guessing(self):
+        return self.auto and not self.decided and not self.editing and not (self.mid and self.run_thai)
+
     def backspace(self):
-        if self.run:
-            self.run = self.run[:-1]; self.editing = True
-            if not self.run:
-                self.clear()
+        if not self.run:
+            self.mid = True                          # deleted back into what was there before
+            return
+        self.run = self.run[:-1]; self.editing = True
+        if not self.run:
+            mid = self.mid; self.clear(); self.mid = mid
 
     def manual(self):
         """Shift+Backspace. Returns the actions (empty when there is nothing to swap)."""
@@ -252,6 +256,6 @@ class Typist:
         frm = part + tail                        # the tail (a space) has not been typed yet
         to = convert(frm, to_thai)
         self.run = to; self.run_thai = self.thai = to_thai
-        self.decided = True; self.settled = len(self.run)
+        self.decided = True
         self.last_from, self.last_to, self.last_swap_manual = frm.strip(), to.strip(), manual
         return ("swap", len(part), to, to_thai)

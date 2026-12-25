@@ -41,6 +41,11 @@ class Box:
             self.apply(self.t.char(c))
         return self
 
+    def back(self, n):
+        for _ in range(n):
+            self.t.backspace(); self.text = self.text[:-1]
+        return self
+
     def hand(self):
         self.apply(self.t.manual()); return self
 
@@ -54,7 +59,8 @@ check("thai typed in english", typed("l;ylfu8iy["), "สวัสดีครั
 check("english typed in thai", typed("hello world", True), "hello world")
 check("english left alone", typed("hello world good morning"), "hello world good morning")
 check("thai left alone", typed("l;ylfu8iy[", True), "สวัสดีครับ")
-check("mixed in one run", typed("l;ylfuokpdragonball", True), "สวัสดีนายdragonball")
+b = Box(True).keys("l;ylfuokpdragonball"); check("nothing changes in the middle of a run", b.text, "สวัสดีนาย" + convert("dragonball", True))
+check("by hand it still swaps only the end", b.hand().text, "สวัสดีนายdragonball")
 check("naruto by itself", typed("oki^F9t"), "นารูโตะ")
 b = Box().keys("good git").hand(); check("by hand: only the last word", b.text, "good เระ")
 b = Box().keys("l;ylfu").hand(); check("undo an auto swap", b.text, "l;ylfu")
@@ -66,6 +72,16 @@ b.hand(); e.remember(b.t.last_to, b.t.run_thai)
 check("taught word swaps next time", typed("gml"), "เทส")
 check("before teaching it stayed", before, "gml")
 check("hand swap gave", b.text, "เทส")
+# a remembered English word must not break the Thai words that start with the same keys
+for w in ("mew", "gpu", "mega"):
+    e.remember(w, False)
+for w in ("ทำไม", "ทำไมไม่ได้", "ทำไงดี", "ทำเฟสถัดไป", "เยี่ยม"):
+    check("left alone though mew/gpu/mega are remembered", typed(convert(w, False), True), w)
+check("the remembered word still swaps, at the space", typed("mew gpu ", True), "mew gpu ")
+# carrying on inside a word is no new word: deleted back into "กระ", then typed on
+b = Box(True).keys(convert("กระ ทำ", False)).back(3).keys(convert("งหยิบ", False)); check("typing on inside a word", b.text, "กระงหยิบ")
+b.keys(" hello"); check("guessing is back after a space", b.text, "กระงหยิบ hello")
+b = Box().keys("good ").back(5).back(1).keys("l;ylfu"); check("Thai in the English layout is still caught after deleting", b.text, "สวัสดี")
 
 # the engine over whole word lists, against the Windows numbers
 def type_word(w, thai_now):

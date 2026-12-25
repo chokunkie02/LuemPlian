@@ -79,7 +79,8 @@ class Worker
     readonly BlockingCollection<Press> q = new BlockingCollection<Press>(); public readonly Keys2 Hook; public readonly Engine E; readonly string dir;
     public Action<string, string, bool, bool> Swapped = (from, to, toThai, manual) => { };
     public HashSet<string> Off = new HashSet<string>(StringComparer.OrdinalIgnoreCase); public string FrontApp = ""; public volatile bool Auto = true;
-    readonly StringBuilder run = new StringBuilder(); bool runThai, decided, editing; int settled; IntPtr win; bool appOff; IntPtr hTh, hEn; DateTime last;
+    readonly StringBuilder run = new StringBuilder(); bool runThai, decided, editing, mid; IntPtr win;   // mid: typing goes on inside a Thai word, so there is no word start to judge by
+    bool appOff; IntPtr hTh, hEn; DateTime last;
     public Worker(string dir, Engine e, bool test)
     {
         this.dir = dir; E = e; var l = new IntPtr[16]; int n = Win.GetKeyboardLayoutList(16, l);
@@ -88,7 +89,7 @@ class Worker
         new Thread(() => { foreach (var p in q.GetConsumingEnumerable()) try { On(p); } catch (Exception x) { Clear(); Hook.Holding = false; Debug.WriteLine(x); } }) { IsBackground = true }.Start();
     }
     public bool Ready { get { return hTh != IntPtr.Zero && hEn != IntPtr.Zero; } }
-    void Clear() { run.Clear(); settled = 0; decided = editing = false; Hook.CanManual = false; }
+    void Clear() { run.Clear(); decided = editing = mid = false; Hook.CanManual = false; }
     static IntPtr Focus(IntPtr w, uint tid) { var g = new Win.GUI { size = Marshal.SizeOf(typeof(Win.GUI)) }; return Win.GetGUIThreadInfo(tid, ref g) && g.focus != IntPtr.Zero ? g.focus : w; }
     static string Char(Press p, IntPtr hkl)
     {
@@ -104,7 +105,7 @@ class Worker
             appOff = Off.Contains(FrontApp);
         }
         if (appOff || !Ready) return;
-        if (p.Click || (DateTime.UtcNow - last).TotalSeconds > 60) Clear();
+        if (p.Click) Clear(); else if ((DateTime.UtcNow - last).TotalSeconds > 60) { bool inside = run.Length > 0 && run[run.Length - 1] != ' '; Clear(); mid = inside; }
         last = DateTime.UtcNow;
         if (p.Manual)
         {
@@ -112,27 +113,22 @@ class Worker
             if (at > 0) run.Remove(0, at); Swap(w, tid, "", true); return;
         }
         if (p.Ctrl || p.Alt) { Clear(); return; }
-        if (p.Vk == 8) { if (run.Length > 0) { run.Length--; editing = true; if (run.Length == 0) Clear(); } return; }
+        if (p.Vk == 8) { if (run.Length == 0) mid = true; else { run.Length--; editing = true; if (run.Length == 0) { bool m = mid; Clear(); mid = m; } } return; }
         int id = (int)((long)Win.GetKeyboardLayout(tid) & 0xffff); bool thai = id == 0x41E; if (!thai && (id & 0x3ff) != 9) { Clear(); return; }
         string ch = Char(p, thai ? hTh : hEn);
-        if (ch == "" || ch[0] < 32) { Clear(); return; }                    // arrows, Enter, Tab, Esc ...
+        if (ch == "" || ch[0] < 32) { Clear(); mid = p.Vk == 0x25 || p.Vk == 0x27 || p.Vk == 0x2E; return; }   // Enter, Tab, Esc ...; Left, Right and Delete may leave the caret inside a word
         if (run.Length > 0 && thai != runThai) Clear();                      // language changed by hand
         if (ch == " ")
         {
             if (run.Length == 0 || run[run.Length - 1] == ' ') { Clear(); return; }
-            if (Auto && !decided && !editing && E.Wrong(run.ToString(), runThai, true)) { Swap(w, tid, " ", false); }
+            if (Auto && !decided && !editing && !(mid && runThai) && E.Wrong(run.ToString(), runThai, true)) { Swap(w, tid, " ", false); }
             else { run.Append(' '); }                                      // the word can still be fixed by hand until the next one starts
             return;
         }
         if (run.Length > 0 && run[run.Length - 1] == ' ') Clear();
         if (run.Length == 0) runThai = thai;
-        run.Append(ch); Hook.CanManual = true; if (run.Length > 200) { Clear(); return; }
-        if (Auto && !decided && !editing && run.Length <= Engine.Max && E.Wrong(run.ToString(), runThai, false)) { Swap(w, tid, "", false); return; }
-        if (Auto && !editing && run.Length >= 6 && run.Length <= 60)
-        {
-            int at = E.WrongTail(run.ToString(), runThai, settled);      // only the end is wrong: swap just that
-            if (at > 0) { run.Remove(0, at); Swap(w, tid, "", false); }
-        }
+        run.Append(ch); Hook.CanManual = true; if (run.Length > 200) { Clear(); mid = true; return; }
+        if (Auto && !decided && !editing && !(mid && runThai) && run.Length <= Engine.Max && E.Wrong(run.ToString(), runThai, false)) Swap(w, tid, "", false);
     }
     // asked only when something is about to change, as it is slow
     static bool Password(IntPtr focus)
@@ -164,7 +160,7 @@ class Worker
             Win.Send(l);
             IntPtr hkl = toThai ? hTh : hEn; Win.PostMessage(focus, 0x50, IntPtr.Zero, hkl);
             for (int i = 0; i < 40 && Win.GetKeyboardLayout(tid) != hkl; i++) Thread.Sleep(10);
-            run.Clear(); run.Append(to); runThai = toThai; decided = true; settled = run.Length; Hook.CanManual = true;
+            run.Clear(); run.Append(to); runThai = toThai; decided = true; Hook.CanManual = true;
             Swapped(from.Trim(), to.Trim(), toThai, manual);
             Release(toThai);
         }

@@ -78,7 +78,7 @@ class Engine
         string other = Convert(typed, !thaiNow), key = other.ToLowerInvariant(), cur = typed.ToLowerInvariant();
         bool mine = thaiNow ? UserTh.Has(cur) : UserEn.Has(cur); if (mine) return false;         // you said this one is right
         int now = thaiNow ? FitTh(typed) : FitEn(typed);
-        if ((thaiNow ? UserEn.Has(key) : UserTh.Has(key)) && now < 2) return true;                 // you taught it this one
+        if ((thaiNow ? UserEn.Has(key) : UserTh.Has(key)) && (ended ? now < 2 : now == 0)) return true;   // you taught it this one; while typing, not if it may still become a word here ("ทำไ" is mew, but also ทำไม)
         if (now > 0 && !(ended && now == 1)) return false;
         int alt = thaiNow ? FitEn(other) : FitTh(other);
         if (ended) return alt == 2 && now == 0 || alt == 2 && typed.Length >= 4;
@@ -97,14 +97,14 @@ class Engine
         return at;
     }
     // a right beginning with a wrong end ("สวัสดีนาย" + "กพฟเ" = drag): where the wrong part starts, or -1.
-    // from = the part before it has been settled already.
-    public int WrongTail(string s, bool thaiNow, int from)
+    // Only used for a swap by hand: the app never changes the middle of a run by itself.
+    public int WrongTail(string s, bool thaiNow)
     {
         if ((thaiNow ? FitTh(s) : FitEn(s)) > 0) return -1;
         var cuts = thaiNow ? ThaiCuts(s) : null;
-        for (int i = Math.Max(2, from); i <= s.Length - 2; i++)
+        for (int i = 2; i <= s.Length - 2; i++)
         {
-            if (thaiNow ? !cuts[i] : !(En.Has(s.Substring(0, i).ToLowerInvariant()) || UserEn.Has(s.Substring(0, i).ToLowerInvariant()) || i == from)) continue;
+            if (thaiNow ? !cuts[i] : !(En.Has(s.Substring(0, i).ToLowerInvariant()) || UserEn.Has(s.Substring(0, i).ToLowerInvariant()))) continue;
             string tail = s.Substring(i), o = Convert(tail, !thaiNow);
             if (tail.Length < 4 || tail.All(char.IsDigit)) continue;
             if (thaiNow ? FitEn(o) > 0 && FitTh(tail) == 0 : i >= 3 && FitTh(o) > 0 && LongWord(o) && FitEn(tail) == 0) return i;
@@ -116,7 +116,7 @@ class Engine
     public int HandCut(string s, bool thaiNow)
     {
         string all = Convert(s, !thaiNow); if ((thaiNow ? FitEn(all) : FitTh(all)) > 0) return 0;
-        int at = WrongTail(s, thaiNow, 0); if (at >= 4) return at;
+        int at = WrongTail(s, thaiNow); if (at >= 4) return at;
         if (!thaiNow) return 0;
         var cuts = ThaiCuts(s);
         for (int i = 4; i <= s.Length - 4; i++) if (cuts[i] && FitEn(Convert(s.Substring(i, 4), false)) > 0) return i;     // a misspelt end still starts like a word
